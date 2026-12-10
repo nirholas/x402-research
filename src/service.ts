@@ -188,23 +188,34 @@ export async function search(q: string, limit: number): Promise<SearchResult> {
     );
   }
 
-  // Merge: dedupe by DOI, then by normalized title. Prefer entries that
-  // carry citation counts (Crossref / Semantic Scholar enrich arXiv hits).
-  const byKey = new Map<string, Paper>();
+  // Merge: a paper is the same when its DOI or its normalized title matches.
+  // Checking both matters: an arXiv hit usually has no DOI while the Semantic
+  // Scholar hit for the same paper does, so a DOI-only key would keep both.
+  // Prefer entries that carry citation counts (Crossref / Semantic Scholar
+  // enrich arXiv hits).
+  const byDoi = new Map<string, Paper>();
+  const byTitle = new Map<string, Paper>();
+  const merged: Paper[] = [];
   for (const p of collected) {
-    const key = p.doi?.toLowerCase() ?? `t:${normTitle(p.title)}`;
-    const prev = byKey.get(key);
+    const doiKey = p.doi?.toLowerCase();
+    const titleKey = normTitle(p.title);
+    const prev = (doiKey ? byDoi.get(doiKey) : undefined) ?? byTitle.get(titleKey);
     if (!prev) {
-      byKey.set(key, { ...p });
+      const entry = { ...p };
+      merged.push(entry);
+      if (doiKey) byDoi.set(doiKey, entry);
+      byTitle.set(titleKey, entry);
     } else {
       prev.citationCount = prev.citationCount ?? p.citationCount;
       prev.abstract = prev.abstract ?? p.abstract;
       prev.doi = prev.doi ?? p.doi;
       prev.arxivId = prev.arxivId ?? p.arxivId;
       prev.venue = prev.venue ?? p.venue;
+      if (!doiKey && prev.doi) byDoi.set(prev.doi.toLowerCase(), prev);
+      if (doiKey) byDoi.set(doiKey, prev);
     }
   }
-  const papers = [...byKey.values()]
+  const papers = merged
     .sort(
       (a, b) =>
         (b.citationCount ?? 0) - (a.citationCount ?? 0) ||
