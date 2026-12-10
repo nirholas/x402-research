@@ -200,8 +200,11 @@ SOLANA_NETWORK=mainnet-beta
 SOLANA_PAY_TO_ADDRESS=YourRealSolanaAddress
 SOLANA_RPC_URL=https://your-dedicated-rpc.example.com
 
-# A facilitator that settles on the networks you accept
-FACILITATOR_URL=https://x402.org/facilitator
+# A facilitator that settles on the networks you accept. x402.org lists only
+# base-sepolia and solana-devnet, so for mainnet use one that lists base and
+# solana, and set its fee payer for Solana (the default is x402.org's devnet one).
+FACILITATOR_URL=https://facilitator.payai.network
+SOLANA_FEE_PAYER=CjNFTjvBhbJJd2B5ePPMHRLx1ELZpa8dwQgGL727eKww
 ```
 
 Then run `npm run build && npm start`. Nothing else changes: the same routes,

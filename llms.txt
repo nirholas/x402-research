@@ -1,20 +1,19 @@
 # x402-research
 
-> Scholarly search over arXiv, Crossref, and Semantic Scholar: papers, citation graphs, formatted bibliographies. Paid per query with x402: USDC on Base or Solana.
+> x402-research is a self-hosted server that sells scholarly search (arXiv, Crossref, Semantic Scholar, queried live), citation graphs and BibTeX or APA references to AI agents, paid per call over x402 in USDC on Solana or Base.
 
 x402-research is an open-source repository by nirholas, part of the three.ws ecosystem.
 
 ## Docs
 
 - [README](https://github.com/nirholas/x402-research/blob/HEAD/README.md): install, usage and reference
-- [Why x402 for this](https://github.com/nirholas/x402-research/blob/HEAD/README.md#why-x402-for-this)
 - [Quickstart](https://github.com/nirholas/x402-research/blob/HEAD/README.md#quickstart)
 - [API](https://github.com/nirholas/x402-research/blob/HEAD/README.md#api)
-- [How x402 works](https://github.com/nirholas/x402-research/blob/HEAD/README.md#how-x402-works)
-- [Real backend / API keys](https://github.com/nirholas/x402-research/blob/HEAD/README.md#real-backend-api-keys)
+- [Payment rails](https://github.com/nirholas/x402-research/blob/HEAD/README.md#payment-rails)
+- [Configuration](https://github.com/nirholas/x402-research/blob/HEAD/README.md#configuration)
+- [What is real](https://github.com/nirholas/x402-research/blob/HEAD/README.md#what-is-real)
+- [FAQ](https://github.com/nirholas/x402-research/blob/HEAD/README.md#faq)
 - [For AI agents](https://github.com/nirholas/x402-research/blob/HEAD/README.md#for-ai-agents)
-- [Docs](https://github.com/nirholas/x402-research/blob/HEAD/README.md#docs)
-- [Support](https://github.com/nirholas/x402-research/blob/HEAD/README.md#support)
 - [AGENTS.md](https://github.com/nirholas/x402-research/blob/HEAD/AGENTS.md): guidance for coding agents
 - [Full text for LLMs](https://github.com/nirholas/x402-research/blob/HEAD/llms-full.txt): the README inlined
 

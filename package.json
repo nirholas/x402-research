@@ -1,7 +1,7 @@
 {
   "name": "x402-research",
   "version": "0.1.0",
-  "description": "Scholarly search over arXiv, Crossref, and Semantic Scholar — papers, citation graphs, formatted bibliographies",
+  "description": "Pay-per-query scholarly search for AI agents over x402: arXiv, Crossref and Semantic Scholar merged, citation graphs and BibTeX or APA references, paid in USDC on Solana or Base.",
   "license": "Apache-2.0",
   "author": "nirholas <nichxbt@gmail.com>",
   "type": "module",
@@ -17,20 +17,20 @@
   },
   "keywords": [
     "x402",
-    "micropayments",
+    "http-402",
     "usdc",
     "solana",
     "base",
-    "ai-agents",
-    "agentic-commerce",
-    "http-402",
+    "scholarly-search",
     "arxiv",
     "crossref",
     "semantic-scholar",
-    "research",
+    "bibtex",
     "citations",
-    "bibliography",
-    "literature-review"
+    "ai-agents",
+    "micropayments",
+    "express",
+    "typescript"
   ],
   "scripts": {
     "dev": "tsx src/server.ts",

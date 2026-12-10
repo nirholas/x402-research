@@ -1,127 +1,120 @@
 # x402-research
 
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![x402](https://img.shields.io/badge/payments-x402-0052ff.svg)](https://x402.org)
-[![USDC on Base](https://img.shields.io/badge/USDC-Base-0052ff.svg)](https://base.org)
-[![USDC on Solana](https://img.shields.io/badge/USDC-Solana-14f195.svg)](https://solana.com)
-
-**Scholarly search over arXiv, Crossref, and Semantic Scholar — papers, citation
-graphs, formatted bibliographies.** One HTTP call, $0.002 in USDC on Base *or*
-Solana, and the merged paper list comes back in the response body: titles,
-authors, venues, DOIs, abstracts, citation counts.
-
-Docs site: **https://nirholas.github.io/x402-research/**
-
-## Why x402 for this
-
-Literature search is exactly the workload API keys handle badly. An agent doing
-a review needs two hundred queries this afternoon and none next month, and the
-human who owns the key is not the one making the calls. With x402 the route
-quotes its own price in the 402 response, the agent pays $0.002 per query in
-USDC on whichever chain it holds funds on, and there is nothing to sign up for,
-leak, or rotate. All three upstreams are free and keyless — the price buys the
-merge, the de-duplication, and the ranking, not a resold subscription.
+x402-research is a self-hosted Express and TypeScript server that sells scholarly search to AI agents over the x402 (HTTP 402) protocol. One call queries arXiv, Crossref and Semantic Scholar live, merges and de-duplicates the hits, and returns papers with authors, venue, DOI, abstract and citation counts. It also serves paper detail with a citation graph and ready-to-paste BibTeX or APA references. Each call is paid in USDC on Solana or Base, with no account and no API key.
 
 ## Quickstart
 
 ```bash
 git clone https://github.com/nirholas/x402-research
-cd x402-research
-npm install
-npm run dev            # http://localhost:4021 — no configuration needed
+cd x402-research && npm install
+npm run dev          # listens on :4021
 ```
 
-See the price with no wallet at all:
+Ask for a search without paying and read the price and rails in the 402 challenge:
 
 ```bash
-curl -s "http://localhost:4021/search?q=attention%20is%20all%20you%20need&limit=5" | jq
-# 402 + accepts: [ USDC on Base, USDC on Solana ]
+curl -s "http://localhost:4021/search?q=attention%20is%20all%20you%20need&limit=5" | jq '.accepts[] | {network, maxAmountRequired, payTo}'
 ```
 
-Then buy it, from an agent (wallet funded with Base Sepolia USDC —
-https://faucet.circle.com):
+To pay, run the bundled client with a Base Sepolia wallet that holds test USDC ([faucet](https://faucet.circle.com)):
 
 ```bash
 PRIVATE_KEY=0xYourTestKey npm run client
 ```
 
+The bundled client signs the EVM (EIP-3009) rail. A Solana agent signs an SPL `transferChecked` to the Solana `payTo`, with `extra.feePayer` as the transaction fee payer, and retries with the `X-PAYMENT` header. See [examples/curl.md](examples/curl.md).
+
 ## API
 
-| Route | Price | What you get back |
-|-------|-------|-------------------|
-| `GET /search` | **$0.002** | Merged, de-duplicated, citation-ranked papers with authors, venue, DOI, abstract, and citation count, plus a per-source status block |
-| `GET /paper/:id` | **$0.003** | Full metadata, abstract, TL;DR, open-access PDF link, plus the top citing works and the reference list |
-| `POST /bibliography` | **$0.005** | Paste-ready BibTeX and/or APA 7 references, one entry per DOI |
-| `GET /` | free | Service metadata, live prices, active payment rails, upstream list |
-| `GET /health` | free | Liveness probe |
-| `GET /.well-known/x402` | free | Machine-readable discovery manifest |
-| `GET /skill.md` | free | This agent skill card |
-| `GET /openapi.json` | free | OpenAPI 3.1 spec |
+| Route | Price | Input | Returns |
+|---|---|---|---|
+| `GET /search` | $0.002 | `q` (required), `limit` 1 to 25 (default 10) | Merged, de-duplicated papers sorted by citation count then year, plus a `sources` block with the status of each upstream. |
+| `GET /paper/{id}` | $0.003 | a DOI (`10.1038/nature14539`, slashes kept), an arXiv id (`1706.03762`, `arxiv:1706.03762`) or a Semantic Scholar paper id | Title, abstract, TL;DR, authors, fields of study, open-access PDF link, counts, and up to 25 citing works and 25 references. |
+| `POST /bibliography` | $0.005 | JSON `{"dois": [...], "format": "bibtex" \| "apa" \| "both"}` (default `both`) | One entry per unique DOI, up to 25. Failed DOIs come back as `status: "error"` entries. |
+| `GET /`, `/health`, `/.well-known/x402`, `/skill.md`, `/openapi.json` | free | none | Service descriptor, liveness, discovery, agent skill card, OpenAPI. |
 
-Full reference: [docs/api.md](docs/api.md) · [openapi.json](openapi.json)
+Details: [docs/api.md](docs/api.md), [openapi.json](openapi.json).
 
-## How x402 works
+## Payment rails
 
-**Pay in USDC on Base or Solana — your client picks the rail.**
+Every paid route answers an unpaid request with one `402` whose `accepts` array lists both rails (the Base entry, then the Solana entry). The client picks one. The server holds no key and never pays gas.
 
-1. **402** — the route, called without payment, replies HTTP 402 with an
-   `accepts` array holding **both** rails: exact price
-   ($0.002 → `2000` USDC base units), asset, and `payTo`.
-2. **Sign** — on Base, the client signs an EIP-3009 USDC authorization (no gas
-   from the payer). On Solana, it signs an SPL `transferChecked` whose fee payer
-   is the facilitator's sponsor account (so the buyer needs USDC only, no SOL).
-3. **Settle** — the server hands the payload to the facilitator
-   (`https://x402.org/facilitator`), which verifies and settles on the chosen chain.
-4. **200** — the same request returns the artifact in the body, with the
-   settlement receipt in the `X-PAYMENT-RESPONSE` header.
+| rail | default network | other network | `payTo` env |
+|---|---|---|---|
+| Solana (SPL `transferChecked`) | `solana` (mainnet) | `SOLANA_NETWORK=devnet` for `solana-devnet` | `SOLANA_PAY_TO_ADDRESS` |
+| Base (EIP-3009) | `base-sepolia` | `NETWORK=base` for mainnet | `PAY_TO_ADDRESS` |
 
-| Rail | Network | Asset | payTo |
-|------|---------|-------|-------|
-| EVM | `base-sepolia` (`base` on mainnet) | USDC | `0x40252CFDF8B20Ed757D61ff157719F33Ec332402` |
-| Solana | `solana` (`solana-devnet` on devnet) | USDC | `WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW` |
+Both rails are verified and settled by one facilitator, `FACILITATOR_URL` (default `https://x402.org/facilitator`). Read this before taking real money (checked against the facilitators' `/supported` on 2026-12-10):
 
-Those are the suite's public receive addresses and the server's defaults. Set
-`PAY_TO_ADDRESS` / `SOLANA_PAY_TO_ADDRESS` to be paid yourself.
+- **The default setup cannot settle the Solana rail.** The default Solana network is mainnet (`solana`), but `x402.org/facilitator` lists only `base-sepolia` and `solana-devnet` for x402 v1. Set `SOLANA_NETWORK=devnet` to test the Solana rail against the defaults. The default `SOLANA_FEE_PAYER` (`CKPKJWNdJEqa81x7CkZ14BVPiY6y16Sxs7owznqtWYp5`) is that facilitator's devnet sponsor.
+- **For mainnet on either rail** use a facilitator that lists your network. `https://facilitator.payai.network` lists `base` and `solana`. With it, set `FACILITATOR_URL=https://facilitator.payai.network` and `SOLANA_FEE_PAYER=CjNFTjvBhbJJd2B5ePPMHRLx1ELZpa8dwQgGL727eKww` (its sponsor for `solana`).
+- **Default `payTo` addresses are the suite's, not yours.** Unless you set `PAY_TO_ADDRESS` and `SOLANA_PAY_TO_ADDRESS`, payments go to the addresses hard-coded in `src/payments.ts`. The boot log says so.
 
-Walkthroughs: [examples/curl.md](examples/curl.md) ·
-[examples/agent-client.ts](examples/agent-client.ts) ·
-[docs/tutorial.md](docs/tutorial.md)
+## Configuration
 
-## Real backend / API keys
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `4021` | HTTP port. |
+| `CONTACT_EMAIL` | `x402-research@example.com` | Goes in the outgoing User-Agent. Set a real address you read, which is what Crossref's polite pool expects. |
+| `S2_API_KEY` | unset | Optional Semantic Scholar key for higher rate limits. |
+| `SOLANA_NETWORK`, `NETWORK` | `mainnet-beta`, `base-sepolia` | Networks to advertise. |
+| `FACILITATOR_URL` | x402.org | Verify and settle for both rails. |
+| `SOLANA_FEE_PAYER` | x402.org devnet sponsor | Advertised as `extra.feePayer`. |
+| `PAY_TO_ADDRESS`, `SOLANA_PAY_TO_ADDRESS` | suite addresses | Where the USDC goes. |
 
-| Env | Effect |
-|-----|--------|
-| *(nothing)* | All three sources are keyless and are called live out of the box. `npm install && npm run dev` talks to real arXiv, Crossref, and Semantic Scholar. |
-| `CONTACT_EMAIL` | Goes into the outgoing User-Agent, which puts you in [Crossref's "polite" pool](https://api.crossref.org) — faster and more reliable than the anonymous lane. |
-| `S2_API_KEY` | Optional [Semantic Scholar](https://www.semanticscholar.org/product/api) key for higher rate limits. Without it the anonymous lane is used and a 429 shows up as `"semanticScholar": "rate-limited"` in the `sources` block instead of an error. |
+## What is real
 
-All variables: [.env.example](.env.example)
+Nothing is stubbed. All three upstreams are free and keyless and are called live on every request (12 second timeout each): the arXiv API, the Crossref REST API and the Semantic Scholar Graph API. You pay for the merge and ranking, not for a resold dataset. All three had HTTP 200 when this README was written. The anonymous Semantic Scholar lane rate-limits (HTTP 429); that shows as `"semanticScholar": "rate-limited"` in `sources` rather than an error.
+
+## FAQ
+
+### How do I give an AI agent a literature-search tool without API keys?
+
+Run this server and let the agent call `GET /search`. It pays $0.002 per call in USDC over x402. [examples/mcp-tool.md](examples/mcp-tool.md) wraps the routes as Claude MCP tools and [skill.md](skill.md) describes them for agents.
+
+### Which sources does it search?
+
+arXiv (relevance order), Crossref and Semantic Scholar, each asked for up to `limit` results. The merged list is cut to `limit` after sorting by citation count, then year, so highly cited papers beat newer ones.
+
+### How does de-duplication work?
+
+Two hits are the same paper when their DOIs match (case-insensitive) or their titles match after lowercasing and stripping punctuation. The merged entry keeps the first hit's fields and fills missing citation count, abstract, DOI, arXiv id and venue from the others. arXiv hits usually have no DOI, which is why the title match matters.
+
+### What happens when one upstream is down?
+
+`search` still returns the other sources and lists the failed one in `sources` (`error: ...` or `rate-limited`). It returns `502` only when all three fail. `GET /paper/{id}` falls back to Crossref for DOIs when Semantic Scholar fails and sets `partial: true` with no citation lists.
+
+### Does the bibliography cover arXiv papers?
+
+Only by DOI. `POST /bibliography` asks Crossref for BibTeX and metadata per DOI, so identifiers Crossref does not know come back as error entries. APA entries are built by this server from Crossref metadata (APA 7 style, up to 20 authors listed); BibTeX is Crossref's own export.
+
+### Am I charged if an upstream fails?
+
+Yes. The paywall verifies and settles the payment before the handler runs, so a `502` or `404` after that does not refund the call. Input is validated only after payment too, so check `q`, `limit` and the body on the client first.
+
+### Which networks and wallets work?
+
+USDC on Solana (SPL) and USDC on Base (EIP-3009). Defaults are Solana mainnet and Base Sepolia, but the default facilitator cannot settle Solana mainnet. See "Payment rails".
+
+### Can I run only one rail?
+
+Yes. Set the other rail's `payTo` env var to something that is not a valid address and it is left out of the challenge.
+
+## Tests
+
+`npm test` runs `tests/service.test.ts` with Node's built-in runner and a stubbed `fetch` (no network, no install of test dependencies).
 
 ## For AI agents
 
-- **[skill.md](skill.md)** — agent-facing skill file: endpoints, prices,
-  schemas, both payment rails. Point your agent at it.
-- **`GET /.well-known/x402`** — discovery manifest listing every resource with
-  both networks. Indexable by [x402scan.com](https://x402scan.com), the x402
-  Bazaar, and [agentic.market](https://agentic.market).
-- **MCP** — [examples/mcp-tool.md](examples/mcp-tool.md) exposes these routes as
-  Claude MCP tools, with per-wallet spend caps and a
-  `claude_desktop_config.json` example.
-- More: [docs/agents.md](docs/agents.md)
-
-## Docs
-
-- Landing: https://nirholas.github.io/x402-research/
-- [Tutorial](docs/tutorial.md) · [API reference](docs/api.md) · [For AI agents](docs/agents.md)
+[skill.md](skill.md), the discovery manifest at [public/.well-known/x402](public/.well-known/x402), [docs/agents.md](docs/agents.md), [AGENTS.md](AGENTS.md) and [llms.txt](llms.txt). Site: https://nirholas.github.io/x402-research/ . Part of the [x402 Suite](https://github.com/nirholas/x402-suite).
 
 ## Support
 
-Questions, bugs, or a listing request: **nichxbt@gmail.com** ·
-[open an issue](https://github.com/nirholas/x402-research/issues)
+Questions, bugs, or a listing request: nichxbt@gmail.com or [open an issue](https://github.com/nirholas/x402-research/issues).
 
 ## License
 
-Apache-2.0. Part of the [x402 Suite](https://github.com/nirholas/x402-suite).
+[Apache-2.0](LICENSE)
 
 ## Star History
 
