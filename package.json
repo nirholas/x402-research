@@ -1,6 +1,6 @@
 {
   "name": "x402-research",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Pay-per-query scholarly search for AI agents over x402: arXiv, Crossref and Semantic Scholar merged, citation graphs and BibTeX or APA references, paid in USDC on Solana or Base.",
   "license": "Apache-2.0",
   "author": "nirholas <nichxbt@gmail.com>",
@@ -38,13 +38,15 @@
     "start": "node dist/server.js",
     "client": "tsx examples/agent-client.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-transform-types --test tests/*.test.ts"
+    "test": "node --test tests/*.test.ts"
   },
   "dependencies": {
+    "@x402/core": "^2.34.0",
+    "@x402/evm": "^2.34.0",
+    "@x402/extensions": "^2.34.0",
+    "@x402/svm": "^2.34.0",
     "dotenv": "^18.0.10",
-    "express": "^5.3.0",
-    "x402": "^1.2.0",
-    "x402-express": "^1.2.0"
+    "express": "^5.3.0"
   },
   "optionalDependencies": {
     "@three-ws/x402-payment-modal": "^1.2.1"
@@ -52,10 +54,10 @@
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
+    "@x402/fetch": "^2.34.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "viem": "^2.58.10",
-    "x402-fetch": "^1.2.0"
+    "viem": "^2.58.10"
   },
   "engines": {
     "node": "^22.20.0 || >=24.5.0"

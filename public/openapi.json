@@ -13,7 +13,7 @@
       "email": "nichxbt@gmail.com",
       "url": "https://github.com/nirholas/x402-research"
     },
-    "x-guidance": "Scholarly search over arXiv, Crossref, and Semantic Scholar — papers, citation graphs, formatted bibliographies. Every paid route answers an unpaid request with HTTP 402 and a list of accepted payments (USDC on Base or Solana — pick either), then returns the purchased artifact in the body of the same request once you retry with an X-PAYMENT header. Payment and delivery happen in one round trip; nothing is promised for later. GET /search ($0.002) returns ranked papers GET /paper/:id ($0.003) returns metadata + abstract + citation graph POST /bibliography ($0.005) returns formatted BibTeX/APA for a DOI list"
+    "x-guidance": "Scholarly search over arXiv, Crossref, and Semantic Scholar — papers, citation graphs, formatted bibliographies. Every paid route answers an unpaid request with HTTP 402 and a list of accepted payments (USDC on Base or Solana — pick either), then returns the purchased artifact in the body of the same request once you retry with a PAYMENT-SIGNATURE header. Payment and delivery happen in one round trip; nothing is promised for later. GET /search ($0.002) returns ranked papers GET /paper/:id ($0.003) returns metadata + abstract + citation graph POST /bibliography ($0.005) returns formatted BibTeX/APA for a DOI list"
   },
   "servers": [
     {
@@ -79,8 +79,8 @@
           "200": {
             "description": "Merged, de-duplicated, citation-ranked papers with authors, venue, DOI, abstract, and citation count, plus a per-source status block",
             "headers": {
-              "X-PAYMENT-RESPONSE": {
-                "description": "Base64 JSON settlement receipt.",
+              "PAYMENT-RESPONSE": {
+                "description": "Base64 JSON x402 v2 SettleResponse (success, transaction, network, payer).",
                 "schema": {
                   "type": "string"
                 }
@@ -276,6 +276,14 @@
                   "$ref": "#/components/schemas/PaymentRequired"
                 }
               }
+            },
+            "headers": {
+              "PAYMENT-REQUIRED": {
+                "description": "Base64 JSON x402 v2 PaymentRequired (same object as the body).",
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
           "502": {
@@ -327,8 +335,8 @@
           "200": {
             "description": "Full metadata, abstract, TL;DR, open-access PDF link, plus the top citing works and the reference list",
             "headers": {
-              "X-PAYMENT-RESPONSE": {
-                "description": "Base64 JSON settlement receipt.",
+              "PAYMENT-RESPONSE": {
+                "description": "Base64 JSON x402 v2 SettleResponse (success, transaction, network, payer).",
                 "schema": {
                   "type": "string"
                 }
@@ -538,6 +546,14 @@
                   "$ref": "#/components/schemas/PaymentRequired"
                 }
               }
+            },
+            "headers": {
+              "PAYMENT-REQUIRED": {
+                "description": "Base64 JSON x402 v2 PaymentRequired (same object as the body).",
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
           "502": {
@@ -618,8 +634,8 @@
           "200": {
             "description": "Paste-ready BibTeX and/or APA 7 references, one entry per DOI",
             "headers": {
-              "X-PAYMENT-RESPONSE": {
-                "description": "Base64 JSON settlement receipt.",
+              "PAYMENT-RESPONSE": {
+                "description": "Base64 JSON x402 v2 SettleResponse (success, transaction, network, payer).",
                 "schema": {
                   "type": "string"
                 }
@@ -724,6 +740,14 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PaymentRequired"
+                }
+              }
+            },
+            "headers": {
+              "PAYMENT-REQUIRED": {
+                "description": "Base64 JSON x402 v2 PaymentRequired (same object as the body).",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -848,14 +872,14 @@
       },
       "PaymentRequirements": {
         "type": "object",
-        "description": "One accepted payment rail, per the x402 specification.",
+        "description": "One accepted payment option (x402 v2 PaymentRequirements).",
         "required": [
           "scheme",
           "network",
-          "maxAmountRequired",
-          "resource",
+          "amount",
+          "asset",
           "payTo",
-          "asset"
+          "maxTimeoutSeconds"
         ],
         "properties": {
           "scheme": {
@@ -866,19 +890,77 @@
           },
           "network": {
             "type": "string",
-            "enum": [
-              "base-sepolia",
-              "base",
-              "solana",
-              "solana-devnet"
-            ],
-            "description": "EVM or Solana network this rail settles on."
+            "description": "CAIP-2 network id: eip155:8453 (Base), eip155:84532 (Base Sepolia), solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp (Solana), solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1 (Solana Devnet).",
+            "examples": [
+              "eip155:84532",
+              "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"
+            ]
           },
-          "maxAmountRequired": {
+          "amount": {
             "type": "string",
-            "description": "Price in USDC base units (6 decimals)."
+            "description": "Price in USDC atomic units (6 decimals): \"10000\" = $0.01."
+          },
+          "asset": {
+            "type": "string",
+            "description": "USDC contract address (EVM) or SPL mint (Solana)."
+          },
+          "payTo": {
+            "type": "string",
+            "description": "Receive address (0x… for EVM, base58 for Solana)."
+          },
+          "maxTimeoutSeconds": {
+            "type": "integer"
+          },
+          "extra": {
+            "type": "object",
+            "description": "EVM: EIP-712 domain (`name`, `version`). Solana: `feePayer`, the facilitator account that pays the SOL network fee."
+          }
+        }
+      },
+      "PaymentRequired": {
+        "type": "object",
+        "description": "x402 v2 PaymentRequired. Sent base64-encoded in the PAYMENT-REQUIRED header and as the JSON body.",
+        "required": [
+          "x402Version",
+          "resource",
+          "accepts"
+        ],
+        "properties": {
+          "x402Version": {
+            "type": "integer",
+            "enum": [
+              2
+            ]
+          },
+          "error": {
+            "type": "string"
           },
           "resource": {
+            "$ref": "#/components/schemas/ResourceInfo"
+          },
+          "accepts": {
+            "type": "array",
+            "description": "Both rails: USDC on Base and USDC on Solana.",
+            "items": {
+              "$ref": "#/components/schemas/PaymentRequirements"
+            }
+          },
+          "extensions": {
+            "type": "object",
+            "description": "x402 extensions, e.g. `bazaar` discovery info."
+          },
+          "hint": {
+            "type": "string"
+          }
+        }
+      },
+      "ResourceInfo": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
             "type": "string",
             "format": "uri"
           },
@@ -888,51 +970,8 @@
           "mimeType": {
             "type": "string"
           },
-          "payTo": {
-            "type": "string",
-            "description": "Receive address (0x… for EVM, base58 for Solana)."
-          },
-          "maxTimeoutSeconds": {
-            "type": "integer"
-          },
-          "asset": {
-            "type": "string",
-            "description": "USDC contract address or SPL mint."
-          },
-          "outputSchema": {
-            "type": "object"
-          },
-          "extra": {
-            "type": "object",
-            "description": "EVM: EIP-712 domain (`name`, `version`). Solana: `feePayer`, the sponsor that pays the SOL network fee."
-          }
-        }
-      },
-      "PaymentRequired": {
-        "type": "object",
-        "required": [
-          "x402Version",
-          "accepts"
-        ],
-        "properties": {
-          "x402Version": {
-            "type": "integer",
-            "enum": [
-              1
-            ]
-          },
-          "error": {
+          "serviceName": {
             "type": "string"
-          },
-          "hint": {
-            "type": "string"
-          },
-          "accepts": {
-            "type": "array",
-            "description": "Both rails: USDC on Base and USDC on Solana.",
-            "items": {
-              "$ref": "#/components/schemas/PaymentRequirements"
-            }
           }
         }
       }

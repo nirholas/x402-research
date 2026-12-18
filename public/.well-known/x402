@@ -1,5 +1,5 @@
 {
-  "x402Version": 1,
+  "x402Version": 2,
   "name": "x402-research",
   "description": "Scholarly search over arXiv, Crossref, and Semantic Scholar — papers, citation graphs, formatted bibliographies",
   "homepage": "https://nirholas.github.io/x402-research/",
@@ -13,14 +13,14 @@
     "rails": [
       {
         "rail": "evm",
-        "network": "base-sepolia",
+        "network": "eip155:84532",
         "asset": "USDC",
         "payTo": "0x40252CFDF8B20Ed757D61ff157719F33Ec332402",
         "decimals": 6
       },
       {
         "rail": "solana",
-        "network": "solana",
+        "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
         "asset": "USDC",
         "payTo": "WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW",
         "decimals": 6
@@ -32,27 +32,27 @@
       "resource": "GET /search",
       "description": "Ranked scholarly search across arXiv, Crossref, and Semantic Scholar",
       "price": "$0.002",
-      "network": "base-sepolia",
+      "network": "eip155:84532",
       "networks": [
-        "base-sepolia",
-        "solana"
+        "eip155:84532",
+        "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"
       ],
       "asset": "USDC",
       "accepts": [
         {
           "scheme": "exact",
-          "network": "base-sepolia",
+          "network": "eip155:84532",
           "asset": "USDC",
           "payTo": "0x40252CFDF8B20Ed757D61ff157719F33Ec332402",
-          "maxAmountRequired": "2000",
+          "amount": "2000",
           "mimeType": "application/json"
         },
         {
           "scheme": "exact",
-          "network": "solana",
+          "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
           "asset": "USDC",
           "payTo": "WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW",
-          "maxAmountRequired": "2000",
+          "amount": "2000",
           "mimeType": "application/json"
         }
       ],
@@ -167,27 +167,27 @@
       "resource": "GET /paper/:id",
       "description": "Paper metadata, abstract, TL;DR, and a two-sided citation graph",
       "price": "$0.003",
-      "network": "base-sepolia",
+      "network": "eip155:84532",
       "networks": [
-        "base-sepolia",
-        "solana"
+        "eip155:84532",
+        "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"
       ],
       "asset": "USDC",
       "accepts": [
         {
           "scheme": "exact",
-          "network": "base-sepolia",
+          "network": "eip155:84532",
           "asset": "USDC",
           "payTo": "0x40252CFDF8B20Ed757D61ff157719F33Ec332402",
-          "maxAmountRequired": "3000",
+          "amount": "3000",
           "mimeType": "application/json"
         },
         {
           "scheme": "exact",
-          "network": "solana",
+          "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
           "asset": "USDC",
           "payTo": "WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW",
-          "maxAmountRequired": "3000",
+          "amount": "3000",
           "mimeType": "application/json"
         }
       ],
@@ -327,27 +327,27 @@
       "resource": "POST /bibliography",
       "description": "Formatted BibTeX and APA entries for a list of DOIs",
       "price": "$0.005",
-      "network": "base-sepolia",
+      "network": "eip155:84532",
       "networks": [
-        "base-sepolia",
-        "solana"
+        "eip155:84532",
+        "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1"
       ],
       "asset": "USDC",
       "accepts": [
         {
           "scheme": "exact",
-          "network": "base-sepolia",
+          "network": "eip155:84532",
           "asset": "USDC",
           "payTo": "0x40252CFDF8B20Ed757D61ff157719F33Ec332402",
-          "maxAmountRequired": "5000",
+          "amount": "5000",
           "mimeType": "application/json"
         },
         {
           "scheme": "exact",
-          "network": "solana",
+          "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
           "asset": "USDC",
           "payTo": "WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW",
-          "maxAmountRequired": "5000",
+          "amount": "5000",
           "mimeType": "application/json"
         }
       ],
